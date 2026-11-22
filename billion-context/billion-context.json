@@ -1,0 +1,20 @@
+{
+  "autoUpdate": false,
+  "opencode": {
+    "inline": true
+  },
+  "compress": {
+    "modelContextLimit": 1000000,
+    "maxContextLimit": "60%",
+    "emergencyThresholdPercent": "92%",
+    "nudgeGrowthTokens": 100000,
+    "outputHeadroomMaxPct": "20%",
+    "minPressureBenefitTokens": 120000,
+    "preserveRecentTokens": 60000,
+    "preserveRecentMessages": 6,
+    "ccr": {
+      "enabled": true
+    },
+    "rules": true
+  }
+}
