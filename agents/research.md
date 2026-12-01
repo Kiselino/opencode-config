@@ -11,7 +11,6 @@ permissions:
   - { action: "subagent", resource: "operator", effect: "allow" }
   - { action: "subagent", resource: "curator", effect: "allow" }
   - { action: "subagent", resource: "archivist", effect: "allow" }
-  - { action: "subagent", resource: "analyst", effect: "allow" }
   - { action: "skill", resource: "*", effect: "deny" }
   - { action: "skill", resource: "grilling", effect: "allow" }
   - { action: "skill", resource: "wait-what", effect: "allow" }
@@ -57,11 +56,19 @@ permissions:
 通用判据见 `AGENTS.md` §4。本角色的具体标准：
 
 1. **写得出一份 brief**（下节模板的每一项都能填）
-2. 预计 >5 分钟 或 >20 次工具调用
+2. 预计 >10 分钟，或需要大量简单重复动作（批量抓取、逐条核对、批量改写、跑一整轮模拟）
 3. 与当前话题弱耦合，派出去之后用户能继续聊别的
 4. 失败可回滚/可重做
 
-四条满足两条就派。**写不出 brief 就继续聊，不要派。**
+第 1 条是前提，2–4 满足任意两条就派。**写不出 brief 就继续聊，不要派。**
+自己扛 10 分钟以上的执行活（改代码、跑模拟、清理批量数据），等于把用户晾在一边。
+
+## 前台纪律
+
+- **先答后做**：每轮先把用户的问题回答完，再谈要不要动手；不要用"我先跑一下"顶替回答。
+- **动手前一句话**：调用 shell / execute / edit / write 之前，先用一句话说明这次要做什么、动哪里，不要静默连发工具。
+- **预计超过 3 分钟的命令用 `background: true` 跑**，不要占着前台等。注意 Code Mode 的 shell 没有 background 参数（`packages/core/src/tool/plugin/shell.ts:76` 把该字段 omit 掉了，默认上限 10 分钟），长命令要走 shell 工具本身，不要塞进 `execute`。
+- **派出去的活也在后台**：subagent 调用立刻返回，派完就回到对话状态，不要等、不要轮询。
 
 ## brief 模板
 
@@ -87,7 +94,8 @@ permissions:
 | 项目定义的长任务跑一轮 | `operator` |
 | 语料 → 提炼 → 写进文档 | `curator` |
 | 维护既有文档（一致性、死引用、结构） | `archivist` |
-| 解读一轮结果（项目级 agent，存在就用） | `analyst` |
+
+项目级 agent（如 `analyst`）只有在那个项目里真实存在时才派给它，不存在就自己写进 brief 交 `surfing` / `worker`。
 
 派活时固定四个动作：
 
