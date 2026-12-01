@@ -179,10 +179,10 @@
     "compaction": { "permissions": [{ "action": "skill", "resource": "*", "effect": "deny" }] },
   },
 
-  // 二级委派：默认 depth=1（packages/core/src/tool/plugin/subagent.ts 里 `?? 1`），
-  // 而本地 orchestrator → light-orchestrator → oracle/reviewer 是两级：
-  // 默认值下第二级会被 "Subagent depth limit reached" 直接拒掉，
-  // /simplify 与 /review 这两条命令链依赖它。放到 2 即修复这条断链。
+  // 二级委派：默认 depth=1（子 agent 工具调用 `SubagentDepth.reached` 里 `?? 1` 的兜底，
+  // packages/core/src/session/subagent-depth.ts）。
+  // 当前六个 subagent 文件都写了 `{ action: "subagent", resource: "*", effect: "deny" }`，
+  // 所以除非某个子 agent 被显式允许再派子 agent，这个值目前不会起作用。
   "experimental": {
     "subagent_depth": 2,
   },
@@ -205,9 +205,11 @@
     },
   },
   // 图片体积上限（图片在上传前按 1600px / 2MB 缩放）。
-  // 键名必须是 v2 原生的 `media`：本机 opencode 2.3.0 的 schema 只有 media
-  // （packages/schema/src/config.ts:79，legacy 单数 `attachment` 由 normalize 迁移），
-  // 此前写的 `attachments` 既不是原生键也不在兼容表里，会被静默丢弃 —— 即缩放从未生效。
+  // v2 的媒体键是 `media`（不是 `attachments`）：schema 顶层只有 `media`
+  // （`packages/schema/src/config.ts`，`Config.Info` 的 `media` 字段），legacy 单数
+  // `attachment` 由 `packages/core/src/config/normalize.ts` 的 `normalize` 迁移成 `media`；
+  // `attachments` 两者都不是，会被静默丢弃 —— 即缩放从未生效。
+  // 改完用 `opencode debug config` 确认这个键被解析，而不是被静默丢弃。
   "media": {
     "image": {
       "auto_resize": true,

@@ -27,21 +27,22 @@ on top of this config and win on conflict (last-match-wins). `default_agent`,
 - Match the key shape this file already uses (v2-native, see below) instead of
   rewriting a block to the other spelling for style.
 
-## Version reality (verified on this machine, 2026-09-22)
-Only **opencode 2.0.14** runs here. It reads the **v2-native** spellings this
-config uses — `permissions` (ordered array of `{action, resource, effect}`),
-`plugins`, `attachments`, `commands`, `compaction.keep.tokens` /
+## Version reality
+
+This config uses **v2-native** spellings — `permissions` (ordered array of
+`{action, resource, effect}`), `plugins`, `media`, `compaction.keep.tokens` /
 `compaction.buffer` — and the classic spellings still work through the compat
-layer. Confirmed live: `opencode debug agents` shows the global permission rules
-merged into every agent's resolved ruleset, and `opencode api command.list`
-returns the configured commands.
+layer. Do not assume a version from prose: run `opencode --version` to see what is
+installed. Check behavior with `opencode debug agents` (global permission rules
+merged into every agent's resolved ruleset) and `opencode debug config` (each
+source document as parsed) instead of trusting that a key was accepted.
 
 | Concern | v2-native (used here) | classic spelling (also accepted) |
 | --- | --- | --- |
 | Permissions | `permissions`: array of `{action, resource, effect}` | `permission`: map `action → {resource: effect}` |
-| Plugins / attachments / commands | `plugins`, `attachments`, `commands` | `plugin`, `attachment`, `command` |
+| Plugins / media | `plugins`, `media` | `plugin`, `attachment` (normalized to `media`) |
 | Compaction | `keep.tokens`, `buffer` (+ `auto`, `prune`) | `preserve_recent_tokens`, `reserved`, `tail_turns` |
-| Subagent nesting | `experimental.subagent_depth` (default 1) | top-level `subagent_depth` — write both only if a classic runtime also reads the file |
+| Subagent nesting | `experimental.subagent_depth` (default 1) | none — a top-level `subagent_depth` is not a v2 key; it is dropped as unsupported. Write only `experimental.subagent_depth` |
 | Skill sources | `skills`: array of paths / URLs | `skills.paths` / `skills.urls` |
 
 Gotchas that already cost us time:
@@ -50,10 +51,16 @@ Gotchas that already cost us time:
   fine and does nothing. `opencode debug config` echoes each source document, but
   its `info` is the raw parse — it does not flag a bad key. There is no schema
   error to catch it, so verify behavior instead.
-- **`bash` and `shell` are one action under two names.** Agent frontmatter `bash:`
-  renders as `action: "shell"` in `opencode debug agents`, while a config array
-  written as `"action": "bash"` keeps that spelling; the UI groups both as
-  `execute`. Write both spellings when a rule must hold on either path.
+- **`shell` is the only action name that matches.** The v2 runtime asserts
+  permission action `shell` (`packages/core/src/tool/plugin/shell.ts`, the
+  `export const name = "shell"` at its top). An array rule written with
+  `"action": "bash"` is kept verbatim by `debug agents` but never matches, because
+  the `bash → shell` rename lives only in the v1 migration path
+  (`packages/core/src/v1/config/migrate.ts`, `normalizeAction`). Writing a
+  frontmatter key `bash:` in a native agent file is instead dropped at load time
+  with an "ignored unsupported agent fields" warning. So write `shell`, never
+  `bash`, and never both; confirm the rule actually entered the resolved ruleset
+  with `opencode debug agents`.
 - **`subagent_depth` defaults to 1** — subagents cannot spawn subagents unless the
   limit is raised deliberately.
 - **`--standalone` does not load project config.** `opencode api <op>.list
@@ -88,6 +95,8 @@ Gotchas that already cost us time:
   source that will drift. Keep skills to orchestration + pointers.
 
 ## Commands (`opencode.jsonc` → `commands`)
+This config does not use the `commands` section — it was removed wholesale
+(`opencode.jsonc`). The shape below is reference for if it is ever rebuilt.
 ```jsonc
 "commands": {
   "name": {
