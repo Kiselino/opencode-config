@@ -16,5 +16,11 @@
       "enabled": true
     },
     "rules": true
+  },
+  "mitm": {
+    "domains": [
+      "dashscope.aliyuncs.com",
+      "dashscope-intl.aliyuncs.com"
+    ]
   }
 }
