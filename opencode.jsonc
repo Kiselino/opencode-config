@@ -136,10 +136,12 @@
     { "action": "question", "resource": "*", "effect": "deny" },
   ],
   "plugins": [
-    "@magpie-community/opencode-opendesign-auth",
     // 不 pin 版本：裸名按 latest 解析（packages/util/src/npm.ts:75 把 raw==name 映射成 "latest"，
     // 且 mutable=true 会在每次启动重新校验）。升级只需重启，不必改配置。
-    "billion-context"
+    // 2026-12-13 用户要求移除 `@magpie-community/opencode-opendesign-auth`。
+    // 2026-12-13 用户要求 bili 一直保持最新：显式写 @latest（裸名同样解析 latest，
+    // 但显式写能避免以后有人误加版本号），配合 billion-context.json 的 autoUpdate=true。
+    "billion-context@latest"
   ],
   "references": {
     "opencode-docs": {
